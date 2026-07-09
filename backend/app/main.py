@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import os
 import tempfile
 from pathlib import Path
@@ -50,14 +51,32 @@ async def chat(
 ) -> StreamingResponse:
     """SSE streaming endpoint — runs the agent and streams events back.
 
-    Query params:
-      message      — the user's analysis request
-      file_path    — (optional) path to uploaded counts CSV
-      metadata_path — (optional) path to uploaded metadata CSV
+    Sends SSE keepalive comments every 15 seconds to prevent proxy timeouts
+    on free-tier hosts (Render, etc.) which cut idle connections.
     """
     async def event_stream():
-        async for chunk in run_agent(message, file_path, metadata_path):
-            yield chunk
+        queue: asyncio.Queue[str | None] = asyncio.Queue()
+
+        async def produce() -> None:
+            try:
+                async for chunk in run_agent(message, file_path, metadata_path):
+                    await queue.put(chunk)
+            finally:
+                await queue.put(None)  # sentinel
+
+        producer = asyncio.create_task(produce())
+
+        while True:
+            try:
+                item = await asyncio.wait_for(queue.get(), timeout=15.0)
+                if item is None:
+                    break
+                yield item
+            except asyncio.TimeoutError:
+                # Send SSE comment as keepalive — browsers ignore these
+                yield ": keepalive\n\n"
+
+        await producer
 
     return StreamingResponse(
         event_stream(),
@@ -65,5 +84,6 @@ async def chat(
         headers={
             "Cache-Control": "no-cache",
             "X-Accel-Buffering": "no",
+            "Connection": "keep-alive",
         },
     )
