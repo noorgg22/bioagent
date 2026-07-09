@@ -26,9 +26,10 @@ export default function Chat({
   const metaRef = useRef<HTMLInputElement>(null);
 
   const uploadFile = async (file: File, onSuccess: (path: string) => void) => {
+    const API_BASE = import.meta.env.VITE_API_URL ?? "";
     const form = new FormData();
     form.append("file", file);
-    const res = await fetch("/api/upload", { method: "POST", body: form });
+    const res = await fetch(`${API_BASE}/upload`, { method: "POST", body: form });
     const data = await res.json();
     onSuccess(data.path);
   };

@@ -23,7 +23,8 @@ export default function App() {
     if (countsPath) params.set("file_path", countsPath);
     if (metaPath) params.set("metadata_path", metaPath);
 
-    const es = new EventSource(`/api/chat?${params.toString()}`);
+    const API_BASE = import.meta.env.VITE_API_URL ?? "";
+    const es = new EventSource(`${API_BASE}/chat?${params.toString()}`);
 
     es.onmessage = (e) => {
       try {
