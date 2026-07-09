@@ -22,16 +22,25 @@ export default function Chat({
   metaPath,
 }: ChatProps) {
   const [input, setInput] = useState("");
+  const [uploadStatus, setUploadStatus] = useState<string | null>(null);
   const countsRef = useRef<HTMLInputElement>(null);
   const metaRef = useRef<HTMLInputElement>(null);
 
-  const uploadFile = async (file: File, onSuccess: (path: string) => void) => {
+  const uploadFile = async (file: File, onSuccess: (path: string) => void, label: string) => {
     const API_BASE = import.meta.env.VITE_API_URL ?? "";
-    const form = new FormData();
-    form.append("file", file);
-    const res = await fetch(`${API_BASE}/upload`, { method: "POST", body: form });
-    const data = await res.json();
-    onSuccess(data.path);
+    setUploadStatus(`Uploading ${label}…`);
+    try {
+      const form = new FormData();
+      form.append("file", file);
+      const res = await fetch(`${API_BASE}/upload`, { method: "POST", body: form });
+      if (!res.ok) throw new Error(`Server error ${res.status}`);
+      const data = await res.json();
+      onSuccess(data.path);
+      setUploadStatus(null);
+    } catch (err) {
+      setUploadStatus(`Upload failed: ${err instanceof Error ? err.message : "unknown error"}`);
+      setTimeout(() => setUploadStatus(null), 4000);
+    }
   };
 
   const handleSend = () => {
@@ -70,16 +79,21 @@ export default function Chat({
           label="Counts matrix (CSV)"
           fileName={fileName(countsPath)}
           inputRef={countsRef}
-          onChange={(f) => uploadFile(f, onCountsUploaded)}
+          onChange={(f) => uploadFile(f, onCountsUploaded, "counts matrix")}
           accent={ACCENT}
         />
         <UploadButton
           label="Sample metadata (CSV)"
           fileName={fileName(metaPath)}
           inputRef={metaRef}
-          onChange={(f) => uploadFile(f, onMetaUploaded)}
+          onChange={(f) => uploadFile(f, onMetaUploaded, "metadata")}
           accent="#60a5fa"
         />
+        {uploadStatus && (
+          <div style={{ fontSize: 11, color: uploadStatus.startsWith("Upload failed") ? "#f87171" : ACCENT, marginTop: 4 }}>
+            {uploadStatus}
+          </div>
+        )}
       </div>
 
       {/* Suggestions */}
