@@ -10,12 +10,7 @@ BioAgent is an AI-powered web app that runs a complete bioinformatics pipeline f
 
 ## Demo
 
-<!-- 
-  TO ADD VIDEO: 
-  1. Go to https://github.com/noorgg22/bioagent/issues/new
-  2. Drag your .mov file into the comment box — GitHub will upload it and give you a URL
-  3. Paste the URL below inside the <video> tag
--->
+https://github.com/user-attachments/assets/99ee865a-8d20-4d39-84e9-5fbbcb5b004c
 
 > Upload your counts matrix and metadata CSV, type what you want to know, and the agent plans and executes the full pipeline automatically.
 
