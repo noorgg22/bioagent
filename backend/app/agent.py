@@ -281,12 +281,7 @@ async def run_agent(
                 duration_ms = (time.perf_counter() - t0) * 1000
                 manifest.record_tool_call(tu["name"], tu["input"], result, duration_ms)
 
-                # For image results, don't send the full b64 in the log event
-                display_result = result
-                if isinstance(result, dict) and "image_b64" in result:
-                    display_result = {**result, "image_b64": f"[PNG, {len(result['image_b64'])} chars b64]"}
-
-                yield f"data: {json.dumps({'type': 'tool_result', 'tool': tu['name'], 'result': display_result, 'duration_ms': round(duration_ms, 1)})}\n\n"
+                yield f"data: {json.dumps({'type': 'tool_result', 'tool': tu['name'], 'result': result, 'duration_ms': round(duration_ms, 1)})}\n\n"
 
                 tool_results.append({
                     "type": "tool_result",
