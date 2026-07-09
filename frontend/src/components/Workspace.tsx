@@ -55,12 +55,18 @@ export default function Workspace({ events, isStreaming }: WorkspaceProps) {
 
   return (
     <div style={{ flex: 1, background: BG, display: "flex", flexDirection: "column", overflow: "hidden" }}>
-      <div style={{ padding: "16px 24px 12px", borderBottom: `1px solid ${BORDER}`, flexShrink: 0 }}>
+      <div style={{ padding: "16px 24px 12px", borderBottom: `1px solid ${BORDER}`, flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "space-between" }}>
         <span style={{ fontSize: 13, fontWeight: 600, color: "#64748b" }}>Workspace</span>
         {isStreaming && (
-          <span style={{ marginLeft: 10, fontSize: 12, color: ACCENT }}>● Live</span>
+          <span style={{ fontSize: 12, color: ACCENT, display: "flex", alignItems: "center", gap: 6 }}>
+            <span style={{ display: "inline-block", width: 8, height: 8, borderRadius: "50%", background: ACCENT, animation: "pulse 1.2s ease-in-out infinite" }} />
+            Agent thinking…
+          </span>
         )}
       </div>
+      {isStreaming && (
+        <div style={{ height: 2, background: `linear-gradient(90deg, transparent, ${ACCENT}, transparent)`, animation: "scan 1.8s linear infinite", flexShrink: 0 }} />
+      )}
 
       <div style={{ flex: 1, overflowY: "auto", padding: "20px 24px", display: "flex", flexDirection: "column", gap: 20 }}>
 
@@ -87,18 +93,22 @@ export default function Workspace({ events, isStreaming }: WorkspaceProps) {
               {events.map((event, i) => {
                 if (event.type === "tool_call") {
                   const color = TOOL_COLOR[event.tool] ?? "#94a3b8";
+                  // Check if this tool_call has a corresponding tool_result
+                  const hasResult = events.slice(i + 1).some(
+                    (e) => e.type === "tool_result" && e.tool === event.tool
+                  );
                   return (
                     <div key={i} style={{
                       display: "flex",
                       alignItems: "flex-start",
                       gap: 10,
                       background: "rgba(255,255,255,0.03)",
-                      border: `1px solid ${BORDER}`,
+                      border: `1px solid ${hasResult ? BORDER : color + "44"}`,
                       borderRadius: 6,
                       padding: "8px 12px",
                     }}>
                       <span style={{ color, fontFamily: "monospace", fontSize: 12, fontWeight: 700, flexShrink: 0 }}>
-                        → {event.tool}
+                        {hasResult ? "→" : <span style={{ animation: "pulse 1s infinite", display: "inline-block" }}>⟳</span>} {event.tool}
                       </span>
                       <span style={{ color: "#475569", fontSize: 11, fontFamily: "monospace", wordBreak: "break-all" }}>
                         {JSON.stringify(summariseInput(event.tool, event.input))}
@@ -221,6 +231,8 @@ export default function Workspace({ events, isStreaming }: WorkspaceProps) {
 
       <style>{`
         @keyframes blink { 0%,100%{opacity:1} 50%{opacity:0} }
+        @keyframes pulse { 0%,100%{opacity:1;transform:scale(1)} 50%{opacity:0.4;transform:scale(0.8)} }
+        @keyframes scan { 0%{background-position:-200% 0} 100%{background-position:200% 0} }
       `}</style>
     </div>
   );
