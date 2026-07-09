@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import json
 import os
 import time
@@ -276,7 +277,7 @@ async def run_agent(
 
             t0 = time.perf_counter()
             try:
-                result = _dispatch_tool(tu["name"], tu["input"])
+                result = await asyncio.to_thread(_dispatch_tool, tu["name"], tu["input"])
                 duration_ms = (time.perf_counter() - t0) * 1000
                 manifest.record_tool_call(tu["name"], tu["input"], result, duration_ms)
 
